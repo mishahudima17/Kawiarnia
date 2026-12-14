@@ -1,0 +1,122 @@
+\documentclass[polish,12pt,twoside,a4paper]{report}
+\input{style.tex}
+\usepackage{hyperref}
+\hypersetup{hidelinks}
+\renewcommand{\baselinestretch}{1.15}
+\setcounter{tocdepth}{1}
+\setlength{\emergencystretch}{2em}
+
+\newcommand{\wydzial}{KOLEGIUM INFORMATYKI STOSOWANEJ}
+\newcommand{\kierunek}{Kierunek: Informatyka}
+\newcommand{\specjalnosc}{}
+\newcommand{\autor}{\textit{Imię i nazwisko do uzupełnienia}}
+\newcommand{\album}{Nr albumu: \textit{do uzupełnienia}}
+\newcommand{\temat}{System obsługi małej kawiarni}
+\newcommand{\prowadzacy}{inż. Hubert Michna}
+\newcommand{\typpracy}{PROJEKT Z PRZEDMIOTU\\PROGRAMOWANIE OBIEKTOWE}
+\newcommand{\miasto}{Rzeszów}
+\newcommand{\rok}{2026}
+\InputIfFileExists{dane-studenta.tex}{}{}
+
+\begin{document}
+\begin{titlepage}
+  \centering
+  \includegraphics[width=12cm]{logoWSIiZ.PNG}\par
+  \vspace{12mm}
+  {\Large\bfseries \wydzial\par}
+  \vspace{4mm}
+  {\large \kierunek\par}
+  \vfill
+  {\large \autor\par \album\par}
+  \vspace{13mm}
+  {\Huge\bfseries \temat\par}
+  \vspace{9mm}
+  {\large Prowadzący: \prowadzacy\par}
+  \vfill
+  {\Large\bfseries \typpracy\par}
+  \vfill
+  {\large\bfseries \miasto\ \rok\par}
+\end{titlepage}
+\tableofcontents
+
+\chapter*{Wstęp}
+\addcontentsline{toc}{chapter}{Wstęp}
+Projekt przedstawia aplikację okienkową do obsługi niewielkiej kawiarni. Jej użytkownikiem jest pracownik lokalu, który otwiera zamówienia dla stolików, dopisuje produkty, wystawia rachunek wewnętrzny i rejestruje płatność. Celem jest uporządkowanie przebiegu obsługi od wyboru stolika do zamknięcia zamówienia i łatwiejsze odszukanie opłaconych rachunków.
+
+\chapter{Założenia i opis problemu}
+\section{Opis problemu}
+Przy ręcznym zapisie zamówień łatwo przeoczyć pozycję lub błędnie zsumować ceny. Zmiana ceny w menu może dodatkowo utrudnić rozliczenie wcześniej złożonego zamówienia. System wiąże zamówienie ze stolikiem i zapamiętuje cenę oraz nazwę produktu z chwili jego dodania.
+\section{Założenia projektu}
+Aplikacja obsługuje jeden lokal z dziewięcioma przykładowymi stolikami podzielonymi między salę i taras. Każdy stolik może mieć jedno aktywne zamówienie. Na jedno zamówienie wystawiany jest jeden rachunek, który można opłacić w całości kartą lub gotówką. Płatność jest rejestrowana w aplikacji przez pracownika. Dostępne są polska i ukraińska wersja interfejsu. W demonstracji używane jest przykładowe konto pracownika.
+\section{Harmonogram realizacji}
+\begin{enumerate}
+  \item Analiza wymagań i wybór tematu.
+  \item Przygotowanie i wybór makiety ekranu głównego.
+  \item Implementacja interfejsu i działania zamówień w pamięci.
+  \item Opracowanie schematu relacyjnego, procedur SQL i integracji z aplikacją.
+  \item Sprawdzenie scenariuszy, przygotowanie dokumentacji i materiałów do oddania.
+\end{enumerate}
+
+\chapter{Wymagania i interfejs}
+\section{Wymagania funkcjonalne}
+\begin{enumerate}
+  \item Wyświetlenie wolnych i zajętych stolików oraz wyboru stolika.
+  \item Otwarcie zamówienia po dodaniu pierwszej pozycji, zmiana ilości i usunięcie pozycji.
+  \item Odczyt menu według kategorii oraz dodawanie, aktualizowanie i usuwanie produktów. Produkt użyty w zamówieniu można wycofać z oferty bez utraty historii.
+  \item Obliczenie sumy, wystawienie rachunku blokującego edycję i rejestracja sposobu płatności.
+  \item Wyświetlenie historii opłaconych zamówień i zmiana języka interfejsu.
+\end{enumerate}
+\section{Wymagania niefunkcjonalne}
+Program jest przeznaczony dla systemu Windows i napisany w języku C\# na platformie .NET 9. Warstwę graficzną przygotowano w Windows Forms. Do trwałego przechowywania danych przewidziano Microsoft SQL Server. Zmienne konfiguracyjne pozwalają ustawić połączenie bez wpisywania danych dostępowych w kodzie. Model obiektowy wykorzystuje więcej niż dziesięć klas i pozwala uruchomić ten sam interfejs z dwoma sposobami przechowywania danych. Kod źródłowy jest przygotowany do kontroli wersji w Git.
+\section{Warstwa wizualna}
+Po lewej znajduje się panel przejść między salą, zamówieniami, menu, rachunkami i historią. Widok sali pokazuje liczbę wolnych oraz zajętych stolików, sumę opłaconych dziś rachunków i status każdego stolika. Po prawej wyświetla się zamówienie zaznaczonego stolika. W widoku menu wybór produktu od razu aktualizuje bieżącą sumę. Zmiana języka zachowuje aktualny widok i wybór stolika.
+
+\IfFileExists{figures/sala.png}{%
+\begin{figure}[htbp]
+  \centering
+  \caption{Widok sali i aktywnego zamówienia. Źródło: opracowanie własne.}
+  \includegraphics[width=.98\linewidth]{figures/sala.png}
+  \label{fig:sala}
+\end{figure}}{}
+\IfFileExists{figures/menu.png}{%
+\begin{figure}[htbp]
+  \centering
+  \caption{Dodawanie pozycji z menu. Źródło: opracowanie własne.}
+  \includegraphics[width=.98\linewidth]{figures/menu.png}
+  \label{fig:menu}
+\end{figure}}{}
+
+\chapter{Działanie i logika wewnętrzna}
+\section{Model obiektowy}
+\begin{itemize}
+  \item \texttt{CafeTable}, \texttt{MenuCategory}, \texttt{OrderLine}, \texttt{Receipt} i \texttt{PaymentMethod} przechowują dane stolików, kategorii, pozycji, rachunków i form zapłaty.
+  \item \texttt{CafeOrder} ukrywa listę pozycji, udostępnia jej widok do odczytu i kontroluje zmianę ilości. Pole sumy jest obliczane z ilości i wartości pozycji.
+  \item \texttt{MenuProduct} jest klasą abstrakcyjną. Klasy \texttt{Drink} i \texttt{Food} dziedziczą wspólne właściwości i różnie implementują właściwość \texttt{Symbol}. Widok wywołuje ją przez wspólny typ.
+  \item Interfejs \texttt{ICafeStore} oddziela formularz \texttt{DashboardForm} od przechowywania danych. \texttt{DemoStore} działa w pamięci, a \texttt{SqlStore} realizuje ten sam kontrakt przy użyciu SQL Server.
+\end{itemize}
+\section{Przepływ zamówienia i operacje na danych}
+Wybranie pozycji menu dla wolnego stolika tworzy zamówienie. Kolejne wybranie tego samego produktu zwiększa ilość. Usunięcie ostatniej pozycji zwalnia stolik, jeśli nie wystawiono rachunku. Wystawienie rachunku zapamiętuje sumę. Zapis płatności zamyka zamówienie i zwalnia stolik. W SQL Server operacje tworzenia lub modyfikacji zamówienia, wystawienia rachunku i płatności używają transakcji. Indeks filtrowany pozwala na maksymalnie jedno zamówienie bez daty zamknięcia dla danego stolika.
+
+Operacje CRUD widać w module menu. Można utworzyć pozycję, odczytać ją, zmienić nazwę, kategorię, cenę lub dostępność i usunąć pozycję, której nie użyto w zamówieniach. Gdy pozycja jest powiązana z zamówieniem, zmienia się jej dostępność, aby zachować odwołanie i historię sprzedaży.
+\section{Uruchomienie i scenariusz demonstracyjny}
+Po otwarciu rozwiązania \texttt{Kawiarnia.sln} w Visual Studio naciśnięcie F5 uruchamia aplikację. Bez konfiguracji SQL program korzysta z danych demonstracyjnych. Instrukcję konfiguracji opisano w pliku \texttt{README.md}.
+
+Skrypt \nolinkurl{database/setup.sql} tworzy dziesięć tabel i wstawia dane początkowe. Osobny skrypt \nolinkurl{database/tests.sql} zawiera scenariusze odczytu, modyfikacji, kontroli integralności i płatności.
+
+Przykładowy przebieg demonstracji: wybrać stolik 1 z zamówieniem o wartości 56,00 zł, dodać espresso za 9,00 zł i zobaczyć sumę 65,00 zł. Następnie wystawić rachunek, zarejestrować płatność i otworzyć Historię. Trwałość danych należy sprawdzić w trybie SQL Server przez ponowne uruchomienie aplikacji.
+
+\chapter*{Podsumowanie}
+\addcontentsline{toc}{chapter}{Podsumowanie}
+System obejmuje wybór stolika, edycję menu, obsługę zamówienia, rachunku i płatności oraz przegląd zamówień opłaconych. Podział na interfejs, obiekty i przechowywanie danych umożliwia rozpoczęcie demonstracji bez serwera i uruchomienie zapisu po skonfigurowaniu SQL Server. Możliwe kierunki rozwoju to zarządzanie kontami pracowników oraz drukowanie rachunków.
+
+\chapter*{Streszczenie}
+\addcontentsline{toc}{chapter}{Streszczenie}
+Projekt przedstawia aplikację okienkową wspierającą bieżącą pracę małej kawiarni. Program przygotowano w C\# i Windows Forms. Aplikacja umożliwia zarządzanie menu, obsługę zamówień według stolików, wystawianie rachunków i rejestrowanie płatności. Przewidziano zapis danych w Microsoft SQL Server i dwa języki interfejsu.
+
+\noindent\textbf{Słowa kluczowe:} kawiarnia, zamówienia, C\#, Windows Forms, SQL Server.
+
+\section*{Abstract}
+The project is a desktop application for a small café. It supports menu management, table orders, bills, and payment recording. The system uses C\# and Windows Forms, supports Microsoft SQL Server, and provides a Polish and Ukrainian interface.
+
+\IfFileExists{figures/sala.png}{\clearpage\addcontentsline{toc}{chapter}{Spis rysunków}\listoffigures}{}
+\end{document}

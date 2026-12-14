@@ -1,0 +1,14 @@
+.vs/
+bin/
+obj/
+*.user
+*.suo
+*.bak
+.env
+docs/*.aux
+docs/*.lof
+docs/*.log
+docs/*.out
+docs/*.toc
+docs/Dokumentacja.pdf
+docs/dane-studenta.tex

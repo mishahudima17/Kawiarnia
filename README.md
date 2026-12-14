@@ -1,6 +1,6 @@
 # Kawiarnia
 
-Aplikacja Windows do obsługi stolików, menu, zamówień, rachunków i płatności. Interfejs można przełączyć między polskim i ukraińskim.
+Aplikacja Windows do obsługi stolików, menu, zamówień, rachunków i płatności. Na pasku bocznym można wybrać język polski, ukraiński lub angielski. W wersji angielskiej dla produktów bez tłumaczenia widoczna jest nazwa polska.
 
 ## Pierwsze uruchomienie w Visual Studio
 
@@ -9,7 +9,7 @@ Aplikacja Windows do obsługi stolików, menu, zamówień, rachunków i płatno�
 3. Naciśnij **F5**. Bez zmiennej `KAWIARNIA_SQL` aplikacja uruchamia się z przykładowymi danymi w pamięci.
 4. Wybierz **Stolik 1**. Suma początkowa to **56,00 zł**. Dodaj espresso za 9,00 zł. Suma zmieni się na **65,00 zł**.
 5. Wystaw rachunek, wybierz płatność i potwierdź. Stolik 1 stanie się wolny, a zamówienie pojawi się w Historii.
-6. W menu wybierz **Nowa pozycja**, wpisz obie nazwy, kategorię i cenę. Zapisz, edytuj i usuń tę pozycję. Przełącz język przyciskiem **UA · Українська**.
+6. W menu wybierz **Nowa pozycja**, wpisz obie nazwy, kategorię i cenę. Zapisz, edytuj i usuń tę pozycję. Wybierz język z listy **Język** w panelu po lewej.
 
 Tryb demonstracyjny odtwarza dane startowe przy każdym uruchomieniu. Aby zbudować wyłącznie tryb demonstracyjny bez dostępu do NuGet, uruchom polecenie `dotnet build Kawiarnia.sln -p:OfflineDemo=true` w folderze projektu.
 

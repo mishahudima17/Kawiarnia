@@ -17,7 +17,24 @@ internal sealed class DashboardForm : Form
     private CafeSnapshot state = new([], [], [], [], []);
     private int selected = 1;
     private string page = "hall";
-    private bool uk;
+    private Language language;
+    private readonly Dictionary<int, Button> tableButtons = [];
+    private readonly List<Button> productButtons = [];
+    private FlowLayoutPanel? orderHost;
+    private FlowLayoutPanel? stats;
+    private FlowLayoutPanel? screen;
+
+    // Let Windows paint the child controls together before presenting a frame.
+    protected override CreateParams CreateParams
+    {
+        get
+        {
+            var parameters = base.CreateParams;
+            const int Composited = 0x02000000;
+            parameters.ExStyle |= Composited;
+            return parameters;
+        }
+    }
     private int category;
     private bool connected;
 
@@ -33,15 +50,21 @@ internal sealed class DashboardForm : Form
         BackColor = Background;
         Controls.Add(content);
         Controls.Add(navigation);
+        BuildNavigation();
         Shown += (_, _) => Reload();
     }
 
-    private string T(string pl, string ua) => uk ? ua : pl;
+    private string T(string pl, string ua) => language switch
+    {
+        Language.Ukrainian => ua,
+        Language.English => English.Translate(pl),
+        _ => pl
+    };
     private static string Money(decimal amount) => amount.ToString("N2", Polish) + " zł";
     private CafeOrder? Current => state.Orders.SingleOrDefault(order => order.TableId == selected && !order.Closed);
     private string TableName(int id) => T("Stolik ", "Столик ") + id;
 
-    private void Reload()
+    private void Reload(bool orderOnly = false)
     {
         try
         {
@@ -54,7 +77,10 @@ internal sealed class DashboardForm : Form
             connected = false;
             ShowError(ex);
         }
-        Render();
+        if (connected && orderOnly && orderHost != null)
+            RefreshOrder();
+        else
+            Render();
     }
 
     private void ShowError(Exception ex)
@@ -69,11 +95,11 @@ internal sealed class DashboardForm : Form
         MessageBox.Show(this, message, T("Błąd", "Помилка"), MessageBoxButtons.OK, MessageBoxIcon.Error);
     }
 
-    private void Change(Action action)
+    private void Change(Action action, bool orderOnly = true)
     {
         try { action(); }
         catch (Exception ex) { ShowError(ex); }
-        Reload();
+        Reload(orderOnly);
     }
 
     private static void Clear(Control parent)
@@ -115,15 +141,15 @@ internal sealed class DashboardForm : Form
 
     private void Open(string target)
     {
+        if (page == target) return;
         page = target;
         Render();
     }
 
-    private void Render()
+    private void BuildNavigation()
     {
-        SuspendLayout();
+        navigation.SuspendLayout();
         Clear(navigation);
-        Clear(content);
         Text = T("Kawiarnia · Panel obsługi", "Кав’ярня · Панель обслуговування");
         var brand = Label(T("KAWIARNIA", "КАВ’ЯРНЯ"), 13, FontStyle.Bold, Color.White);
         brand.Margin = new(5, 0, 0, 24);
@@ -133,22 +159,66 @@ internal sealed class DashboardForm : Form
         AddNav("menu", T("Menu", "Меню"));
         AddNav("bills", T("Rachunki", "Рахунки"));
         AddNav("history", T("Historia", "Історія"));
-        var language = Button(uk ? "PL · Polski" : "UA · Українська", () => { uk = !uk; Render(); });
-        language.Margin = new(0, 16, 0, 8);
-        navigation.Controls.Add(language);
-        navigation.Controls.Add(Label(demo ? T("Tryb demonstracyjny", "Демонстраційний режим") : "Microsoft SQL Server", 9, color: Color.WhiteSmoke));
+        var caption = Label(language == Language.English ? "Language" : T("Język", "Мова"), 9, color: Color.WhiteSmoke);
+        caption.Margin = new(0, 24, 0, 5);
+        navigation.Controls.Add(caption);
+        var picker = new ComboBox
+        {
+            DropDownStyle = ComboBoxStyle.DropDownList, Width = 165, FlatStyle = FlatStyle.Flat,
+            AccessibleName = caption.Text, Margin = new(0, 0, 0, 15)
+        };
+        picker.Items.AddRange(["PL   Polski", "UA   Українська", "EN   English"]);
+        picker.SelectedIndex = (int)language;
+        picker.SelectionChangeCommitted += (_, _) =>
+        {
+            var choice = (Language)picker.SelectedIndex;
+            if (choice == language) return;
+            BeginInvoke(() =>
+            {
+                language = choice;
+                BuildNavigation();
+                Render(true);
+            });
+        };
+        navigation.Controls.Add(picker);
+        navigation.Controls.Add(Label(demo ? T("Tryb demonstracyjny", "Деморежим") : "Microsoft SQL Server", 9, color: Color.WhiteSmoke));
+        navigation.ResumeLayout();
+    }
 
-        var screen = new FlowLayoutPanel
+    private void Render(bool preserveScroll = false)
+    {
+        int offset = preserveScroll ? -(screen?.AutoScrollPosition.Y ?? 0) : 0;
+        foreach (var button in navigation.Controls.OfType<Button>())
+        {
+            bool current = button.Tag as string == page;
+            button.BackColor = current ? Blue : Night;
+            button.AccessibleDescription = current ? T("Wybrano", "Вибрано") : null;
+        }
+        orderHost = null;
+        stats = null;
+        productButtons.Clear();
+        tableButtons.Clear();
+        var oldScreen = screen;
+        screen = new FlowLayoutPanel
         {
             Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false,
             AutoScroll = true, Padding = new(24, 19, 16, 12), BackColor = Background
         };
+        screen.SuspendLayout();
+        Populate(screen);
+        screen.ResumeLayout();
         content.Controls.Add(screen);
+        screen.BringToFront();
+        oldScreen?.Dispose();
+        if (offset > 0) screen.AutoScrollPosition = new Point(0, offset);
+    }
+
+    private void Populate(FlowLayoutPanel screen)
+    {
         if (!connected)
         {
             screen.Controls.Add(Label(T("Nie udało się wczytać danych.", "Не вдалося завантажити дані."), 19, FontStyle.Bold));
-            screen.Controls.Add(Button(T("Spróbuj ponownie", "Спробувати ще раз"), Reload, true));
-            ResumeLayout();
+            screen.Controls.Add(Button(T("Spróbuj ponownie", "Спробувати ще раз"), () => Reload(), true));
             return;
         }
 
@@ -171,14 +241,16 @@ internal sealed class DashboardForm : Form
             screen.Controls.Add(body);
             if (page == "menu") RenderMenu(body);
             else RenderHall(body);
-            RenderOrder(body);
+            orderHost = Flow(345);
+            body.Controls.Add(orderHost);
+            RefreshOrder();
         }
-        ResumeLayout();
     }
 
     private void AddNav(string target, string label)
     {
         var button = Button(label, () => Open(target), true);
+        button.Tag = target;
         button.BackColor = page == target ? Blue : Night;
         button.Width = 166;
         button.Height = 40;
@@ -192,32 +264,65 @@ internal sealed class DashboardForm : Form
     {
         var panel = Flow(544);
         parent.Controls.Add(panel);
-        var stats = Flow(544, false);
+        stats = Flow(544, false);
         panel.Controls.Add(stats);
-        int occupied = state.Orders.Count(x => !x.Closed);
-        decimal sales = state.Orders.Where(x => x.Receipt?.PaidAt?.Date == DateTime.Today).Sum(x => x.Total);
-        Stat(stats, T("Wszystkie", "Усі"), state.Tables.Count.ToString());
-        Stat(stats, T("Zajęte", "Зайняті"), occupied.ToString());
-        Stat(stats, T("Wolne", "Вільні"), (state.Tables.Count - occupied).ToString());
-        Stat(stats, T("Sprzedaż dziś", "Продажі за день"), Money(sales));
         foreach (var room in state.Tables.GroupBy(x => x.Room))
         {
-            panel.Controls.Add(Label(uk ? room.Key == "Taras" ? "Тераса" : room.Key == "Sala główna" ? "Головна зала" : room.Key : room.Key, 13, FontStyle.Bold));
+            string roomName = T(room.Key, room.Key switch { "Taras" => "Тераса", "Sala główna" => "Головна зала", _ => room.Key });
+            panel.Controls.Add(Label(roomName, 13, FontStyle.Bold));
             var tiles = Flow(544, false);
             panel.Controls.Add(tiles);
             foreach (var table in room)
             {
-                var active = state.Orders.SingleOrDefault(order => order.TableId == table.Id && !order.Closed);
-                var status = active?.Receipt != null ? T("Do opłacenia", "Очікує оплати") :
-                    active != null ? T("W trakcie", "В роботі") : T("Wolny", "Вільний");
-                var button = Button($"{TableName(table.Id)}\n{status}", () => { selected = table.Id; Render(); }, selected == table.Id);
+                var button = Button("", () =>
+                {
+                    if (selected == table.Id) return;
+                    selected = table.Id;
+                    RefreshOrder(false);
+                });
+                tableButtons.Add(table.Id, button);
                 button.AccessibleDescription = $"{T("Liczba miejsc", "Кількість місць")} {table.Seats}";
                 button.AutoSize = false;
-                button.Size = new(165, 76);
-                if (selected != table.Id && active != null) button.BackColor = Color.FromArgb(252, 237, 214);
+                button.Size = new(155, 128);
+                button.Margin = new(0, 0, 15, 11);
+                button.Padding = Padding.Empty;
                 tiles.Controls.Add(button);
             }
         }
+    }
+
+    private void RefreshOrder(bool refreshStats = true)
+    {
+        if (orderHost == null || screen == null) return;
+        int offset = -screen.AutoScrollPosition.Y;
+        if (stats != null && refreshStats)
+        {
+            stats.SuspendLayout();
+            Clear(stats);
+            int occupied = state.Orders.Count(x => !x.Closed);
+            decimal sales = state.Orders.Where(x => x.Receipt?.PaidAt?.Date == DateTime.Today).Sum(x => x.Total);
+            Stat(stats, T("Wszystkie", "Усі"), state.Tables.Count.ToString());
+            Stat(stats, T("Zajęte", "Зайняті"), occupied.ToString());
+            Stat(stats, T("Wolne", "Вільні"), (state.Tables.Count - occupied).ToString());
+            Stat(stats, T("Sprzedaż dziś", "Продажі за день"), Money(sales));
+            stats.ResumeLayout();
+        }
+        foreach (var (id, button) in tableButtons)
+        {
+            var order = state.Orders.SingleOrDefault(x => x.TableId == id && !x.Closed);
+            string status = order?.Receipt != null ? T("Do opłacenia", "Очікує оплати") :
+                order != null ? T("W trakcie", "В роботі") : T("Wolny", "Вільний");
+            button.Text = $"{TableName(id)}\n{status}";
+            button.BackColor = selected == id ? Blue : order == null ? Color.FromArgb(229, 236, 247) : Color.FromArgb(252, 237, 214);
+            button.ForeColor = selected == id ? Color.White : Ink;
+        }
+        foreach (var add in productButtons)
+            add.Enabled = add.Tag is MenuProduct { Active: true } && Current?.Receipt == null;
+        orderHost.SuspendLayout();
+        Clear(orderHost);
+        RenderOrder(orderHost);
+        orderHost.ResumeLayout();
+        screen.AutoScrollPosition = new Point(0, offset);
     }
 
     private static void Stat(Control parent, string title, string value)
@@ -242,7 +347,7 @@ internal sealed class DashboardForm : Form
             foreach (var line in order.Lines)
             {
                 var row = Flow(308);
-                row.Controls.Add(Label($"{line.Quantity} × {(uk ? line.Ukrainian : line.Polish)}  ·  {Money(line.Total)}"));
+                row.Controls.Add(Label($"{line.Quantity} × {T(line.Polish, line.Ukrainian)}  ·  {Money(line.Total)}"));
                 if (order.Receipt == null)
                 {
                     var quantity = Flow(308, false);
@@ -277,7 +382,7 @@ internal sealed class DashboardForm : Form
     private static void QuantityButton(Button button)
     {
         button.AutoSize = false;
-        button.MinimumSize = new Size(34, 28);
+        button.MinimumSize = new Size(34, 34);
         button.Size = button.MinimumSize;
         button.Padding = Padding.Empty;
     }
@@ -304,10 +409,12 @@ internal sealed class DashboardForm : Form
         foreach (var item in state.Products.Where(x => category == 0 || x.CategoryId == category))
         {
             var card = Card(526);
-            card.Controls.Add(Label($"{item.Symbol}  {item.Name(uk)}   ·   {Money(item.Price)}", 12, FontStyle.Bold));
+            card.Controls.Add(Label($"{item.Symbol}  {T(item.Polish, item.Ukrainian)}   ·   {Money(item.Price)}", 12, FontStyle.Bold));
             var actions = Flow(480, false);
             var add = Button(T("Dodaj do zamówienia", "Додати в замовлення"), () => Change(() => store.ChangeLine(selected, item.Id, 1)), true);
             add.Enabled = item.Active && Current?.Receipt == null;
+            add.Tag = item;
+            productButtons.Add(add);
             actions.Controls.Add(add);
             actions.Controls.Add(Button(T("Edytuj", "Редагувати"), () => Edit(item)));
             actions.Controls.Add(Button(T("Usuń", "Видалити"), () => Delete(item)));
@@ -365,7 +472,7 @@ internal sealed class DashboardForm : Form
             if (!store.DeleteProduct(item.Id))
                 MessageBox.Show(this, T("Pozycja istnieje w zamówieniach. Została oznaczona jako niedostępna.",
                     "Позиція є в замовленнях. Її позначено як недоступну."));
-        });
+        }, orderOnly: false);
     }
 
     private void RenderActive(Control parent)

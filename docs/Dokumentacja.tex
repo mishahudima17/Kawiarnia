@@ -48,14 +48,23 @@ Projekt przedstawia aplikację okienkową do obsługi niewielkiej kawiarni. Jej 
 Przy ręcznym zapisie zamówień łatwo przeoczyć pozycję lub błędnie zsumować ceny. Zmiana ceny w menu może dodatkowo utrudnić rozliczenie wcześniej złożonego zamówienia. System wiąże zamówienie ze stolikiem i zapamiętuje cenę oraz nazwę produktu z chwili jego dodania.
 \section{Założenia projektu}
 Aplikacja obsługuje jeden lokal z dziewięcioma przykładowymi stolikami podzielonymi między salę i taras. Każdy stolik może mieć jedno aktywne zamówienie. Na jedno zamówienie wystawiany jest jeden rachunek, który można opłacić w całości kartą lub gotówką. Płatność jest rejestrowana w aplikacji przez pracownika. Z listy w panelu bocznym można wybrać język polski, ukraiński lub angielski. W demonstracji używane jest przykładowe konto pracownika.
-\section{Harmonogram realizacji}
-\begin{enumerate}
-  \item Analiza wymagań i wybór tematu.
-  \item Przygotowanie i wybór makiety ekranu głównego.
-  \item Implementacja interfejsu i działania zamówień w pamięci.
-  \item Opracowanie schematu relacyjnego, procedur SQL i integracji z aplikacją.
-  \item Sprawdzenie scenariuszy, przygotowanie dokumentacji i materiałów do oddania.
-\end{enumerate}
+\section{Harmonogram realizacji prac}
+\begin{table}[!ht]
+\centering
+\caption{Harmonogram prac. Źródło: opracowanie własne.}
+\label{tab:harmonogram}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|p{13.4cm}|}
+\hline
+\textbf{Data} & \textbf{Wykonane prace} \\ \hline
+30.11.2026 & Wybór tematu, analiza wymagań i pierwsza makieta aplikacji. \\ \hline
+01.12.2026 & Wybór układu ekranu i przygotowanie interaktywnego prototypu. \\ \hline
+14.12.2026 & Implementacja obsługi stolików, menu i zamówień w C\#. \\ \hline
+14.12.2026 & Opracowanie schematu bazy, procedur SQL i klasy \texttt{SqlStore}. \\ \hline
+14.12.2026 & Sprawdzenie obsługi zamówień w trybie demonstracyjnym, dodanie wyboru języka i przygotowanie dokumentacji. \\ \hline
+17.12.2026 & Uzupełnienie harmonogramu o daty realizacji prac. \\ \hline
+\end{tabular}
+\end{table}
 
 \chapter{Wymagania i interfejs}
 \section{Wymagania funkcjonalne}
